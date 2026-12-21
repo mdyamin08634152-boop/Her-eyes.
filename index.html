@@ -1,164 +1,226 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>For Hana</title>
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
-<style>
-html,body{margin:0;height:100%;background:#000}
-body{display:flex;align-items:center;justify-content:center}
-canvas{max-width:100%;max-height:100%;cursor:pointer}
-</style></head><body><canvas id="c" width="540" height="800"></canvas>
-<script>
-const cv=document.getElementById("c"),x=cv.getContext("2d"),W=540,H=800,TAU=Math.PI*2;
-const R=Math.random, F=[];
-const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
-const rgb=c=>`rgb(${c.map(v=>Math.min(255,Math.max(0,v))|0)})`;
-// a face: points, colour, flower centre (for blooming), start time
-const face=(p,c,o,d,dot)=>F.push({p,c:rgb(c),o,d,dot});
-const WHITE=[255,244,250],PINK=[245,70,160],DEEP=[200,8,95];
-const N=26;
-for(let n=0;n<N;n++){
-  const up=1-(n+.5)/N*.92, r=Math.sqrt(1-up*up), a=n*2.39996;
-  const ax=[r*Math.cos(a),up,r*Math.sin(a)];
-  const u=norm(cross(ax,Math.abs(ax[1])>.9?[1,0,0]:[0,1,0])), v=cross(ax,u);
-  const O=ax.map(q=>q*1.12), delay=.6+R()*1.6, spin=R()*6.28;
-  const at=(ang,rad,h)=>O.map((q,i)=>q+ax[i]*h+(u[i]*Math.cos(ang)+v[i]*Math.sin(ang))*rad);
-  for(let k=0;k<6;k++){
-    const outer=k%2, pa=spin+k*1.0472, wide=outer?.21:.15, T=12;
-    const pt=(t,s)=>{
-      const w=Math.sin(Math.PI*Math.pow(t,.75))*wide*(1+.05*Math.sin(t*24)*Math.abs(s));
-      const rad=.03+t*.6, side=s*w;
-      return at(pa+Math.atan2(side,rad),Math.hypot(rad,side),Math.sin(t*2.3)*.24-t*t*.12+Math.abs(s)*w*.35+(outer?0:.02));
-    };
-    const L=[],Rt=[],M=[],dots=[];
-    for(let i=0;i<=T;i++){L.push(pt(i/T,-1));Rt.push(pt(i/T,1));M.push(pt(i/T,0));}
-    for(let i=0;i<9;i++)dots.push(pt(.15+R()*.4,(R()-.5)*1.2));
-    const edge=L.concat(Rt.reverse());
-    F.push({petal:edge.length,T:T+1,p:edge.concat(M,dots),o:O,d:delay,light:(.9+.15*up)*(outer?1:.92)});
-  }
-  for(let k=0;k<6;k++){
-    const pa=spin+k*1.0472+.5, L=.13+R()*.08, H=.34+R()*.1;
-    const m=at(pa,L*.4,H*.65), tip=at(pa,L,H);
-    face([at(pa,0,.05),m],[205,225,140],O,delay);
-    face([m,tip],[225,235,165],O,delay);
-    face([tip,at(pa+.25,L+.02,H+.025)],[190,60,10],O,delay);
-  }
-}
-// leaves
-for(let k=0;k<12;k++){
-  const a=k*.5236+R()*.3;
-  const pt=(t,s)=>{const rad=.8+t*.9,w=Math.sin(Math.PI*t)*.18*s;
-    return [rad*Math.cos(a)-w*Math.sin(a),.05+t*.45-t*t*.3,rad*Math.sin(a)+w*Math.cos(a)];};
-  for(let i=0;i<6;i++)for(const s of[-1,1])
-    face([pt(i/6,0),pt((i+1)/6,0),pt((i+1)/6,s),pt(i/6,s)],s<0?[35,105,60]:[55,135,75],[0,0,0],.3);
-}
-// pleated paper wrap
-for(let i=0;i<56;i++){
-  const pt=(j,t)=>{const a=j*6.2832/56, f=j%2, r=(.17+1.12*Math.pow(t,1.15))*(1+f*.08*t);
-    return [r*Math.cos(a),-1.8+t*(1.95+(f?.18:0)),r*Math.sin(a)];};
-  for(let k=0;k<8;k++){
-    const t=k/8, c=i%2?[244,150,190]:[222,112,162];
-    face([pt(i,t),pt(i+1,t),pt(i+1,t+.125),pt(i,t+.125)],k==7?[255,205,228]:c.map(z=>z*(.75+.3*t)),[0,-1.8,0],0);
-  }
-}
-// ribbon bow
-const B=(a,b,c)=>face([a,b,c],[255,218,234],[0,-1.4,0],.2);
-for(let i=0;i<24;i++){
-  const a=i*.2618,b=a+.2618,q=(g,y)=>[.3*Math.cos(g),y,.3*Math.sin(g)];
-  face([q(a,-1.5),q(b,-1.5),q(b,-1.35),q(a,-1.35)],[252,205,225],[0,-1.4,0],.2);
-}
-for(const d of[-1,1]){
-  B([0,-1.42,.33],[d*.55,-1.2,.42],[d*.5,-1.55,.42]);
-  B([0,-1.42,.34],[d*.3,-2.05,.4],[d*.12,-2.1,.4]);
-}
-let start=performance.now();
-cv.onclick=()=>start=performance.now();
-function wing(cx,cy,sz,flap){
-  x.save();x.translate(cx,cy);x.rotate(-.2);
-  for(const d of[-1,1]){
-    x.save();x.scale(d*flap,1);
-    const g=x.createRadialGradient(8,-6,2,14,-6,sz);
-    g.addColorStop(0,"#bff4ff");g.addColorStop(.5,"#1493ff");g.addColorStop(1,"#05206a");
-    x.fillStyle=g;x.beginPath();
-    x.moveTo(0,0);x.bezierCurveTo(sz*.4,-sz,sz*1.3,-sz*.8,sz*.8,0);
-    x.bezierCurveTo(sz,sz*.7,sz*.3,sz*.8,0,sz*.1);x.fill();
-    x.restore();
-  }
-  x.fillStyle="#222";x.fillRect(-2,-sz*.35,4,sz*.75);x.restore();
-}
-const GW=78,GH=100,CW=W/GW,CH=(H-92)/GH;
-const G=document.createElement("canvas");G.width=GW;G.height=GH;
-const gx=G.getContext("2d",{willReadFrequently:true});
-const SYM="HANALOVE@#&%*+?$";
-// turn the picture into letters and symbols
-function letters(){
-  gx.clearRect(0,0,GW,GH);gx.drawImage(cv,0,0,W,H-92,0,0,GW,GH);
-  const d=gx.getImageData(0,0,GW,GH).data;
-  x.fillStyle="#000";x.fillRect(0,0,W,H);
-  x.font="bold 11px monospace";x.textBaseline="top";x.textAlign="left";
-  for(let i=0;i<GW*GH;i++){
-    const r=d[i*4],g=d[i*4+1],b=d[i*4+2];
-    if(Math.max(r,g,b)<45) continue;
-    const c=i%GW, l=i/GW|0;
-    x.fillStyle=`rgba(${r},${g},${b},.22)`;x.fillRect(c*CW,l*CH,CW,CH);
-    x.fillStyle=rgb([r*1.15+12,g*1.15+12,b*1.15+12]);
-    x.fillText(SYM[(c+l*5)%SYM.length],c*CW,l*CH);
-  }
-}
-function draw(now){
-  const t=(now-start)/1000, ry=t*.4, cs=Math.cos(ry), sn=Math.sin(ry), ct=Math.cos(.5), st=Math.sin(.5);
-  const zoom=1+.5*Math.pow(Math.max(0,Math.sin((t-4)*.45)),2)*(t>4);
-  x.fillStyle="#000";x.fillRect(0,0,W,H);
-  const list=[];
-  for(const f of F){
-    let g=Math.min(1,Math.max(0,(t-f.d)/1.8)); g=1-Math.pow(1-g,3);
-    if(!g) continue;
-    let z=0;
-    const s=f.p.map(p=>{
-      const X=f.o[0]+(p[0]-f.o[0])*g, Y=f.o[1]+(p[1]-f.o[1])*g, Zp=f.o[2]+(p[2]-f.o[2])*g;
-      const x1=X*cs+Zp*sn, z1=Zp*cs-X*sn, y2=Y*ct-z1*st, z2=Y*st+z1*ct;
-      const k=920*zoom/(6-z2); z+=z2;
-      return [W/2+x1*k, H*.47+(zoom-1)*190-y2*k];
-    });
-    list.push([z/f.p.length,s,f]);
-  }
-  list.sort((a,b)=>a[0]-b[0]);
-  for(const [,s,f] of list){
-    if(f.petal){
-      const n=f.petal, m=s.slice(n,n+f.T), l=f.light, C=(r,g,b)=>rgb([r*l,g*l,b*l]);
-      const gr=x.createLinearGradient(...m[0],...m[f.T-1]);
-      gr.addColorStop(0,C(215,235,170));gr.addColorStop(.18,C(175,0,85));gr.addColorStop(.55,C(240,45,140));
-      gr.addColorStop(.82,C(255,165,210));gr.addColorStop(1,C(255,246,250));
-      x.beginPath();x.moveTo(...s[0]);for(let i=1;i<n;i++)x.lineTo(...s[i]);x.closePath();
-      x.fillStyle=gr;x.fill();x.lineJoin="round";x.lineWidth=3.5*zoom;x.strokeStyle=C(255,232,242);x.stroke();
-      x.beginPath();x.moveTo(...m[1]);for(let i=2;i<f.T-1;i++)x.lineTo(...m[i]);
-      x.lineWidth=1.8*zoom;x.strokeStyle="rgba(255,215,232,.75)";x.stroke();
-      x.fillStyle="#7d003c";for(const d of s.slice(n+f.T)){x.beginPath();x.arc(d[0],d[1],1.6*zoom,0,7);x.fill();}
-      continue;
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rose of 143 Languages</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #06020a;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
-    x.beginPath();x.moveTo(...s[0]);
-    for(let i=1;i<s.length;i++)x.lineTo(...s[i]);
-    x.strokeStyle=f.c;
-    if(s.length==2){x.lineWidth=(f.c=="rgb(190,60,10)"?5:1.6)*zoom;x.lineCap="round";x.stroke();continue;}
-    x.closePath();x.fillStyle=f.c;x.fill();x.lineWidth=.8;x.stroke();
-    if(f.dot){x.fillStyle="#870043";x.fillRect((s[0][0]+s[2][0])/2,(s[0][1]+s[2][1])/2,2*zoom,2*zoom);}
-  }
-  // floating sparkles
-  for(let i=0;i<70;i++){
-    x.fillStyle=`rgba(255,200,230,${.3+.5*Math.abs(Math.sin(t*2+i))})`;
-    x.fillRect((i*137.5)%W,(H-(i*91+t*22)%H),2,2);
-  }
-  const flap=p=>.25+.75*Math.abs(Math.sin(t*9+p));
-  wing(W/2+Math.sin(t*.7)*190,120+Math.sin(t*1.7)*40,62,flap(0));
-  wing(W/2-Math.sin(t*.55+1)*200,590+Math.cos(t*1.3)*60,46,flap(2));
-  letters();
-  x.textBaseline="alphabetic";
-  x.textAlign="center";x.shadowColor="#ff2e93";x.shadowBlur=18+8*Math.sin(t*3);
-  x.fillStyle="#fff";x.font="italic bold 46px 'Dancing Script',cursive";
-  x.fillText("I love you, my Hana \u2764",W/2,H-55,W-30);x.shadowBlur=0;
-  requestAnimationFrame(draw);
-}
-requestAnimationFrame(draw);
-</script></body></html>
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 9vh;
+      color: #fff;
+      text-align: center;
+      gap: 10px;
+      transition: opacity 1.4s ease;
+    }
+    .pov {
+      letter-spacing: 0.4em;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.85;
+      text-shadow: 0 0 12px rgba(255, 160, 220, 0.8);
+    }
+    .title {
+      font-size: clamp(20px, 4vw, 38px);
+      font-weight: 600;
+      line-height: 1.3;
+      text-shadow: 0 0 24px rgba(255, 110, 185, 0.75);
+      padding: 0 16px;
+    }
+    .hidden {
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud" id="hud">
+    <div class="pov">P O V</div>
+    <div class="title">
+      I coded you a rose that says “I love you”<br />in 143 languages.
+    </div>
+  </div>
+  <canvas id="c"></canvas>
+
+  <script>
+    const PHRASES = [
+      "I love you", "Je t'aime", "Te amo", "Ich liebe dich", "Ti amo",
+      "আমি তোমাকে ভালোবাসি", "我爱你", "愛してる", "사랑해", "Я тебя люблю",
+      "أحبك", "Σε αγαπώ", "Szeretlek", "Jeg elsker dig", "Ik hou van jou",
+      "T'estimo", "Nakupenda", "Ngiyakuthanda", "Te quiero", "Eu te amo",
+      "मैं तुमसे प्यार करता हूँ", "Seni seviyorum", "Kocham Cię", "Miluji tě", "Jag älskar dig",
+      "Rakastan sinua", "Jeg elsker deg", "Volim te", "Te iubesc", "Обичам те",
+      "Ani ohev otach", "Anh yêu em", "ฉันรักคุณ", "Mahal kita", "Aku cinta kamu",
+      "Saya cinta padamu", "Aroha ahau ki a koe", "Ek het jou lief", "Graim thú", "Rwy'n dy garu di"
+    ];
+
+    // Offscreen repeating text strip
+    const strip = document.createElement("canvas");
+    strip.width = 4096;
+    strip.height = 64;
+    const sctx = strip.getContext("2d");
+    sctx.clearRect(0, 0, strip.width, strip.height);
+    sctx.font = "600 26px system-ui, 'Noto Sans', 'Noto Sans Bengali', 'Noto Sans Arabic', 'Noto Sans CJK SC', sans-serif";
+    sctx.textBaseline = "middle";
+
+    let x = 0;
+    let i = 0;
+    while (x < strip.width) {
+      const phrase = PHRASES[i % PHRASES.length] + "   •   ";
+      sctx.fillStyle = i % 3 === 0 ? "#ff7ec8" : i % 3 === 1 ? "#ffd6ef" : "#ff4d94";
+      sctx.shadowColor = "rgba(255, 80, 160, 0.7)";
+      sctx.shadowBlur = 10;
+      sctx.fillText(phrase, x, strip.height / 2);
+      x += sctx.measureText(phrase).width;
+      i++;
+    }
+
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const hud = document.getElementById("hud");
+
+    const stars = Array.from({ length: 200 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.3,
+      p: Math.random() * Math.PI * 2
+    }));
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const start = performance.now();
+
+    function drawFrame(now) {
+      const t = (now - start) / 1000;
+      if (t > 3.8) hud.classList.add("hidden");
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      // Deep space background
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      grad.addColorStop(0, "#26082c");
+      grad.addColorStop(0.55, "#110316");
+      grad.addColorStop(1, "#050108");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling starfield
+      for (const st of stars) {
+        const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + st.p));
+        ctx.fillStyle = `rgba(255, 240, 255, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 28-second camera zoom & tilt cycle
+      const cycle = t % 28;
+      let zoom = 1.0;
+      let tilt = 0.48;
+      if (cycle > 10 && cycle <= 20) {
+        const k = (cycle - 10) / 10;
+        const ease = k * k * (3 - 2 * k);
+        zoom = 1 + ease * 3.8;
+        tilt = 0.48 + ease * 0.52;
+      } else if (cycle > 20 && cycle <= 26) {
+        const k = 1 - (cycle - 20) / 6;
+        const ease = k * k * (3 - 2 * k);
+        zoom = 1 + ease * 3.8;
+        tilt = 0.48 + ease * 0.52;
+      }
+
+      const bloom = Math.min(1, t / 6.5);
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+
+      // Glowing stem & leaves
+      if (zoom < 2.6) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - (zoom - 1) / 1.6);
+        ctx.strokeStyle = "#3ce0a0";
+        ctx.shadowColor = "rgba(60, 224, 160, 0.65)";
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 190 * bloom);
+        ctx.quadraticCurveTo(cx - 22, cy + 60, cx, cy);
+        ctx.stroke();
+
+        // Small leaves
+        ctx.fillStyle = "rgba(60, 224, 160, 0.7)";
+        ctx.beginPath();
+        ctx.ellipse(cx - 28, cy + 95 * bloom, 24 * bloom, 9 * bloom, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx + 22, cy + 125 * bloom, 20 * bloom, 8 * bloom, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Soft rose core glow
+      const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 180 * bloom * zoom);
+      coreGlow.addColorStop(0, "rgba(255, 80, 160, 0.32)");
+      coreGlow.addColorStop(1, "rgba(255, 80, 160, 0)");
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 180 * bloom * zoom, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spiral text petals
+      const rings = 28;
+      for (let r = rings; r >= 1; r--) {
+        const frac = r / rings;
+        const radius = (14 + frac * 185 * bloom) * zoom;
+        const angle = t * 0.22 + r * 0.58;
+        const yOff = -frac * 55 * (1 - tilt) * zoom;
+
+        ctx.save();
+        ctx.translate(cx, cy + yOff);
+        ctx.rotate(angle);
+        ctx.scale(1, Math.max(0.28, tilt));
+
+        const srcX = (t * 120 + r * 110) % (strip.width - 600);
+        const segW = Math.min(600, strip.width - srcX);
+        ctx.globalAlpha = 0.2 + 0.8 * frac;
+        ctx.drawImage(
+          strip,
+          srcX, 0, segW, strip.height,
+          -radius, -14 * Math.min(zoom, 2.2) * 0.35,
+          radius * 2, 28 * Math.min(zoom, 2.2) * 0.35
+        );
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawFrame);
+    }
+
+    requestAnimationFrame(drawFrame);
+  </script>
+</body>
+</html>
