@@ -6,8 +6,7 @@
 html,body{margin:0;height:100%;background:#000}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
 canvas{width:100%;max-width:900px;cursor:pointer}
-p{margin:0;color:#fff;font:600 19px/1.2 system-ui,sans-serif;letter-spacing:.2px;opacity:0;transition:opacity 2s 3s}
-p.on{opacity:1}
+#tc{width:min(92vw,420px)}
 #go{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:opacity 1s}
 #go.hide{opacity:0;pointer-events:none}
 #gc{width:min(58vw,250px)}
@@ -17,7 +16,7 @@ p.on{opacity:1}
 <div id="go"><canvas id="gc" width="360" height="260"></canvas><canvas id="gb" width="252" height="84" aria-label="Tap to open"></canvas></div>
 <audio id="au" src="S" loop preload="auto"></audio>
 <canvas id="c" aria-label="Text art of a pair of eyes. Tap to replay."></canvas>
-<p id="t">your eyes got my heart ! &#128149;</p>
+<canvas id="tc" width="420" height="44" aria-label="your eyes got my heart !"></canvas>
 <script>
 (function(){
   const gc=document.getElementById("gc"),g=gc.getContext("2d"),go=document.getElementById("go"),RAMP=" .:-=+*o#%@",CW=7,CH=10,C=50,R=24;
@@ -79,9 +78,28 @@ img.onload=()=>{
     cells.push({c:RAMP[Math.round(v*(RAMP.length-1))],col:`rgb(${col.map(a=>Math.min(255,a)|0)})`,at:Math.random(),x:i%COLS*CW,y:(i/COLS|0)*CH});
   }
   let start=null;
-  const txt=document.getElementById("t"),au=document.getElementById("au"),go=document.getElementById("go");
-  go.onclick=()=>{go.classList.add("hide");au.volume=.8;au.load();au.play().catch(()=>{document.addEventListener("click",()=>au.play(),{once:true})});start=performance.now();setTimeout(()=>txt.classList.add("on"),50)};
+  const au=document.getElementById("au"),go=document.getElementById("go");
+  go.onclick=()=>{go.classList.add("hide");au.volume=.8;au.load();au.play().catch(()=>{document.addEventListener("click",()=>au.play(),{once:true})});start=performance.now()};
   cv.onclick=()=>start=performance.now();
+  const tc=document.getElementById("tc"),T=tc.getContext("2d"),LINE="your eyes got my heart !  \u2665",CWc=15;
+  const left=(tc.width-LINE.length*CWc)/2,seed=[...LINE].map(()=>Math.random());
+  (function cap(now){
+    requestAnimationFrame(cap);
+    T.fillStyle="#000";T.fillRect(0,0,tc.width,tc.height);
+    if(start===null)return;
+    const t=(now-start)/1000-2.4;if(t<0)return;
+    T.font="bold 22px monospace";T.textBaseline="middle";T.textAlign="center";
+    const pulse=.88+.12*Math.sin(now/600);
+    for(let i=0;i<LINE.length;i++){
+      const born=i*.09,age=t-born;if(age<0||LINE[i]===" ")continue;
+      const heart=LINE[i]==="\u2665";let ch=LINE[i],v=.95*pulse;
+      if(age<.35)ch=RAMP[1+(Math.random()*(RAMP.length-1)|0)],v=.55+.45*age/.35;
+      else if(Math.random()<.003)ch=RAMP[1+(Math.random()*(RAMP.length-1)|0)];
+      const bob=heart?Math.sin(now/260)*2:0;
+      T.fillStyle=heart?`rgb(${(150+v*105)|0},${(60+v*55)|0},${(100+v*60)|0})`:`rgb(${(40+v*215)|0},${(28+v*182)|0},${(40+v*130)|0})`;
+      T.fillText(ch,left+i*CWc+CWc/2,tc.height/2+bob);
+    }
+  })(0);
   (function draw(now){
     requestAnimationFrame(draw);
     if(start===null)return;
