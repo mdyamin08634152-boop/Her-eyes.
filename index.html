@@ -8,11 +8,13 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 canvas{width:100%;max-width:900px;cursor:pointer}
 p{margin:0;color:#fff;font:600 19px/1.2 system-ui,sans-serif;letter-spacing:.2px;opacity:0;transition:opacity 2s 3s}
 p.on{opacity:1}
-#go{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;color:#fff;font:600 18px system-ui,sans-serif;letter-spacing:1px;transition:opacity 1s}
+#go{position:fixed;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:opacity 1s}
 #go.hide{opacity:0;pointer-events:none}
-#gc{width:min(86vw,420px)}
+#gc{width:min(58vw,250px)}
+#gb{width:min(66vw,252px);cursor:pointer}
+@keyframes blink{0%,100%{opacity:.45}50%{opacity:1}}
 </style></head><body>
-<div id="go"><canvas id="gc" width="360" height="340"></canvas></div>
+<div id="go"><canvas id="gc" width="360" height="260"></canvas><canvas id="gb" width="252" height="84" aria-label="Tap to open"></canvas></div>
 <audio id="au" src="S" loop preload="auto"></audio>
 <canvas id="c" aria-label="Text art of a pair of eyes. Tap to replay."></canvas>
 <p id="t">your eyes got my heart ! &#128149;</p>
@@ -31,19 +33,35 @@ p.on{opacity:1}
     g.textBaseline="top";g.font="bold 11px monospace";
     const beat=1+.05*Math.pow(Math.max(0,Math.sin(t/330)),2)*2;
     for(const k of cells){
-      const sx=(k.c-C/2)*CW*beat+gc.width/2,sy=(k.r-R/2)*CH*beat+gc.height/2-30;
+      const sx=(k.c-C/2)*CW*beat+gc.width/2,sy=(k.r-R/2)*CH*beat+gc.height/2;
       const v=Math.min(1,k.d*(.85+.3*Math.sin(t/500+k.x*3+k.y*2))),i=Math.round(v*(RAMP.length-1));
-      const rr=40+v*215,gg=(28+v*120)*(.8+.2*k.y),bb=60+v*110;
-      g.fillStyle=`rgb(${rr|0},${gg|0},${bb|0})`;
+      g.fillStyle=`rgb(${(40+v*215)|0},${(28+v*182)|0},${(40+v*130)|0})`;
       g.fillText(Math.random()<.004?RAMP[1+Math.random()*(RAMP.length-1)|0]:RAMP[i],sx,sy);
     }
-    g.font="bold 13px monospace";g.textAlign="center";
-    g.fillStyle=`rgba(235,196,150,${.5+.5*Math.abs(Math.sin(t/700))})`;
-    g.fillText("T A P   T O   O P E N",gc.width/2,gc.height-62);
-    g.fillStyle="rgba(235,196,150,.35)";g.font="11px monospace";
-    g.fillText("[ \u2665 ]",gc.width/2,gc.height-38);
-    g.textAlign="left";
   })(0);
+  const bc=document.getElementById("gb"),b=bc.getContext("2d"),BC=28,BR=6,BW=9,BH=14,LABEL="TAP TO OPEN",bcells=[];
+  for(let r=0;r<BR;r++)for(let c=0;c<BC;c++){
+    const edgeR=r===0||r===BR-1,edgeC=c===0||c===BC-1;let ch=" ",v=.35;
+    if(edgeR&&edgeC){ch="+";v=.9}else if(edgeR){ch="=";v=.8}else if(edgeC){ch="|";v=.8}
+    else if(r===3&&c>=3&&c<=23){const i=(c-3)/2;if(Number.isInteger(i)){ch=LABEL[i];v=1}else ch=" "}
+    else if(r===3){ch=".";v=.22}
+    bcells.push({ch,v,x:c*BW+3,y:r*BH+6,at:Math.random()*1.3});
+  }
+  const t0=performance.now();
+  (function drawB(now){
+    if(go.classList.contains("hide"))return;
+    requestAnimationFrame(drawB);
+    const t=(now-t0)/1000;
+    b.fillStyle="#000";b.fillRect(0,0,bc.width,bc.height);
+    b.font="bold 12px monospace";b.textBaseline="top";
+    const pulse=.8+.2*Math.sin(t*3);
+    for(const k of bcells){
+      if(k.ch===" "||k.at>t)continue;
+      const v=Math.min(1,k.v*pulse);
+      b.fillStyle=`rgb(${(40+v*215)|0},${(28+v*182)|0},${(40+v*130)|0})`;
+      b.fillText(Math.random()<.004?RAMP[1+Math.random()*(RAMP.length-1)|0]:k.ch,k.x,k.y);
+    }
+  })(performance.now());
 })();
 const COLS=190,CW=6,CH=9,RAMP=" .:-=+*o#%@",INTRO=4000;
 const cv=document.getElementById("c"),x=cv.getContext("2d"),img=new Image();
@@ -62,7 +80,7 @@ img.onload=()=>{
   }
   let start=null;
   const txt=document.getElementById("t"),au=document.getElementById("au"),go=document.getElementById("go");
-  go.onclick=()=>{go.classList.add("hide");au.volume=.8;au.play().catch(()=>{});start=performance.now();setTimeout(()=>txt.classList.add("on"),50)};
+  go.onclick=()=>{go.classList.add("hide");au.volume=.8;au.load();au.play().catch(()=>{document.addEventListener("click",()=>au.play(),{once:true})});start=performance.now();setTimeout(()=>txt.classList.add("on"),50)};
   cv.onclick=()=>start=performance.now();
   (function draw(now){
     requestAnimationFrame(draw);
