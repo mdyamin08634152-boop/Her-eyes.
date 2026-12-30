@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tap to sync</title>
+<style>body{background:#000;color:#ffd2aa;font:15px/1.5 monospace;max-width:520px;margin:auto;padding:16px}textarea,button,audio{width:100%;box-sizing:border-box;margin:6px 0}textarea{height:150px;background:#111;color:inherit;border:1px solid #c65a78}button{padding:14px;font:bold 16px monospace;background:#c65a78;color:#000;border:0}#n{min-height:3em;text-align:center}</style></head><body>
+<audio id="a" src="S" controls></audio>
+<textarea id="t" placeholder="Ekhane nijer line paste koro, protita line alada"></textarea>
+<button id="s">Shuru</button><p id="n"></p><button id="b">Tap: ei line shuru holo</button><button id="d">lyrics.lrc download</button>
+<script>
+const $=id=>document.getElementById(id);let L=[],o=[],i=0;
+const next=()=>$("n").textContent=i<L.length?"Porer line: "+L[i]:"Shesh! Ekhon download koro.";
+$("s").onclick=()=>{L=$("t").value.split("\n").map(x=>x.trim()).filter(Boolean);o=[];i=0;next();$("a").currentTime=0;$("a").play()};
+$("b").onclick=()=>{if(i>=L.length)return;const c=$("a").currentTime,m=Math.floor(c/60),s=(c%60).toFixed(2).padStart(5,"0");o.push("["+String(m).padStart(2,"0")+":"+s+"]"+L[i++]);next()};
+$("d").onclick=()=>{if(!o.length)return;const k=document.createElement("a");k.href=URL.createObjectURL(new Blob([o.join("\n")],{type:"text/plain"}));k.download="lyrics.lrc";k.click()};
+</script></body></html>
