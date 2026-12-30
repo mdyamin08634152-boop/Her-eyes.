@@ -118,7 +118,7 @@ img.src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwME
 <style>#sub{position:fixed;left:4vw;right:4vw;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;white-space:pre-wrap;font:bold 18px/1.5 monospace;color:#ffd2aa;pointer-events:none}</style>
 <script>
 (function(){
-  const EARLY=0.7; // subtitle koto second age ashbe
+  const EARLY=1.2; // subtitle koto second age ashbe
   const au=document.getElementById("au"),el=document.getElementById("sub"),R=".:-=+*o#%@";
   let L=[],line="",born=0;
   fetch("lyrics.lrc",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
@@ -133,13 +133,13 @@ img.src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwME
     let s="";for(const l of L){if(au.currentTime+EARLY>=l[0])s=l[1];else break}
     if(au.paused&&!au.currentTime)s="";
     if(s!==line){line=s;born=now}
-    const t=(now-born)/1000,step=Math.min(.05,1/(line.length||1));
+    const t=(now-born)/1000,step=Math.min(.02,.4/(line.length||1));
     let out="";
     [...line].forEach((c,i)=>{
       const age=t-i*step;
       if(c===" ")out+=" ";
       else if(age<0)out+="\u00a0";
-      else if(age<.3||Math.random()<.003)out+=R[Math.random()*R.length|0];
+      else if(age<.15||Math.random()<.003)out+=R[Math.random()*R.length|0];
       else out+=c;
     });
     el.textContent=out;
