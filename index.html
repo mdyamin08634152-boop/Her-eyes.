@@ -118,7 +118,7 @@ img.src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwME
 <style>#sub{position:fixed;left:4vw;right:4vw;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;white-space:pre-wrap;font:bold 18px/1.5 monospace;color:#ffd2aa;pointer-events:none}</style>
 <script>
 (function(){
-  const EARLY=1.2; // subtitle koto second age ashbe
+  const EARLY=2.5; // subtitle koto second age ashbe
   const au=document.getElementById("au"),el=document.getElementById("sub"),R=".:-=+*o#%@";
   let L=[],line="",born=0;
   fetch("lyrics.lrc",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
